@@ -15,7 +15,7 @@ Working plan: `docs/ASN blocking — consolidated plan.md` (Phases B, K and the 
 - Independent of `../blog-analytics/` (separate repo, stack, schedule, IAM role, no shared code). Do not touch the `daily-statistics` stack.
 - The IAM role gets KVS write access only: no website-bucket, logs-bucket or invalidation rights.
 - KVS writes need SigV4a; verified Nov 17 that the pure-JS `@aws-sdk/signature-v4a` works (no CRT). `sam build` bundles with esbuild, which runs with `--omit=dev`, so `esbuild` and the KVS client are in `dependencies` (the bundle contains everything; nothing is installed at runtime).
-- Same conventions as `blog-analytics`: Node 22, ESM, Vitest, `template.yaml`, `samconfig.toml` (region `eu-west-3` unless the KVS requires otherwise).
+- Same conventions as `blog-analytics`: Node 24, ESM, Vitest, `template.yaml`, `samconfig.toml` (region `eu-west-3` unless the KVS requires otherwise).
 
 ## Commands
 
@@ -32,4 +32,4 @@ sam deploy --no-execute-changeset   # review the changeset before deploying
 - `src/diff.mjs` computes puts/deletes and the guardrail (abort if the source is empty or < 90% of the store's managed keys).
 - `src/kvs.mjs` lists the store (50 per page, the maximum; the default of 10 is 5x slower) and applies changes in `UpdateKeys` batches of ≤ 50, chaining ETags (sequential). ~110 keys/s written, ~0.45 s per list call. This only works because the store is small: a 115k-key store took more than 15 min just to list and timed out (Nov 17). Do not widen `STORED_CATEGORIES` to everything without redesigning (snapshot in S3 + time-boxed runs).
 - The sync owns the whole store: any key not in the source is deleted. No manual overrides in the store.
-- **ESM bundle needs a `require` banner** (`Banner` in `template.yaml`): the SDK's CJS code calls `require("node:https")`, which fails at init with "Dynamic require … is not supported". To check a bundle, import it from a `.mjs` file in a Node 22 container (`node -e` has a global `require` and hides the bug).
+- **ESM bundle needs a `require` banner** (`Banner` in `template.yaml`): the SDK's CJS code calls `require("node:https")`, which fails at init with "Dynamic require … is not supported". To check a bundle, import it from a `.mjs` file in a Node 24 container (`node -e` has a global `require` and hides the bug).
