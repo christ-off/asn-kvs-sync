@@ -4,3 +4,4 @@ coverage/
 /.idea/
 *.iml
 /.aws-sam/
+/etc/sbx_*.sh
