@@ -33,3 +33,14 @@ sam deploy --no-execute-changeset   # review the changeset before deploying
 - `src/kvs.mjs` lists the store (50 per page, the maximum; the default of 10 is 5x slower) and applies changes in `UpdateKeys` batches of ≤ 50, chaining ETags (sequential). ~110 keys/s written, ~0.45 s per list call. This only works because the store is small: a 115k-key store took more than 15 min just to list and timed out (Nov 17). Do not widen `STORED_CATEGORIES` to everything without redesigning (snapshot in S3 + time-boxed runs).
 - The sync owns the whole store: any key not in the source is deleted. No manual overrides in the store.
 - **ESM bundle needs a `require` banner** (`Banner` in `template.yaml`): the SDK's CJS code calls `require("node:https")`, which fails at init with "Dynamic require … is not supported". To check a bundle, import it from a `.mjs` file in a Node 24 container (`node -e` has a global `require` and hides the bug).
+
+## Git workflow
+
+- Commit and push directly on the `main` branch, unless told otherwise.
+- Do not create feature branches or open pull requests unless explicitly asked.
+
+## GitHub Actions
+
+- Pin every action in `.github/workflows/*.yml` to a full 40-character commit SHA, with the version as a trailing comment, e.g. `uses: actions/checkout@<sha> # v7.0.1` (Sonar rule githubactions:S7637).
+- Never use a tag or branch ref (`@v7`, `@main`) for a new or edited `uses:` line.
+- Do not bump action versions on your own. Only update when asked; when updating, resolve the new tag to its commit SHA (`git ls-remote <repo-url> refs/tags/<tag>`, and for annotated tags use the peeled `^{}` SHA), re-pin to that SHA, and update the version comment.
